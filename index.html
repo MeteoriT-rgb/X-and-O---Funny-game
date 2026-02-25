@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X O Game</title>
+
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            font-family: sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            letter-spacing: 3px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 120px);
+            grid-template-rows: repeat(3, 120px);
+            gap: 10px;
+            position: relative;
+        }
+
+        .cell {
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .cell:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        svg {
+            width: 80px;
+            height: 80px;
+        }
+
+        .line {
+            stroke: white;
+            stroke-width: 8;
+            stroke-linecap: round;
+            fill: none;
+            stroke-dasharray: 200;
+            stroke-dashoffset: 200;
+            animation: draw 0.5s forwards;
+        }
+
+        .circle {
+            stroke: white;
+            stroke-width: 8;
+            fill: none;
+            stroke-dasharray: 300;
+            stroke-dashoffset: 300;
+            animation: draw 0.6s forwards;
+        }
+
+        @keyframes draw {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .status {
+            margin-top: 20px;
+            font-size: 20px;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            background: white;
+            color: #203a43;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.1);
+        }
+
+        .win-line {
+            position: absolute;
+            height: 6px;
+            background: white;
+            border-radius: 10px;
+            transform-origin: left;
+            transform: scaleX(0);
+            animation: winAnim 0.5s forwards;
+        }
+
+        @keyframes winAnim {
+            to {
+                transform: scaleX(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>SULIFO</h1>
+        <div class="board" id="board"></div>
+        <div class="status" id="status">Navbat: X</div>
+        <button onclick="restart()">Restart</button>
+    </div>
+
+    <script>
+        const board = document.getElementById("board");
+        const statusText = document.getElementById("status");
+
+        let currentPlayer = "X";
+        let cells = [];
+        let gameActive = true;
+
+        for (let i = 0; i < 9; i++) {
+            const cell = document.createElement("div");
+            cell.classList.add("cell");
+            cell.dataset.index = i;
+            cell.addEventListener("click", handleClick);
+            board.appendChild(cell);
+            cells.push("");
+        }
+
+        function handleClick(e) {
+            const index = e.target.dataset.index;
+            if (cells[index] !== "" || !gameActive) return;
+
+            cells[index] = currentPlayer;
+            e.target.innerHTML = createSVG(currentPlayer);
+
+            if (checkWinner()) {
+                statusText.innerText = currentPlayer + " yutdi!";
+                drawWinLine(checkWinner());
+                gameActive = false;
+                return;
+            }
+
+            if (!cells.includes("")) {
+                statusText.innerText = "Durrang!";
+                gameActive = false;
+                return;
+            }
+
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            statusText.innerText = "Navbat: " + currentPlayer;
+        }
+
+        function createSVG(player) {
+            if (player === "X") {
+                return `
+        <svg viewBox="0 0 100 100">
+            <line class="line" x1="20" y1="20" x2="80" y2="80"/>
+            <line class="line" x1="80" y1="20" x2="20" y2="80"/>
+        </svg>`;
+            } else {
+                return `
+        <svg viewBox="0 0 100 100">
+            <circle class="circle" cx="50" cy="50" r="30"/>
+        </svg>`;
+            }
+        }
+
+        function checkWinner() {
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                [0, 4, 8], [2, 4, 6]
+            ];
+
+            for (let pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+                    return pattern;
+                }
+            }
+            return null;
+        }
+
+        function drawWinLine(pattern) {
+            const line = document.createElement("div");
+            line.classList.add("win-line");
+
+            const positions = [
+                { top: 60, left: 10, width: 380, rotate: 0 },
+                { top: 190, left: 10, width: 380, rotate: 0 },
+                { top: 320, left: 10, width: 380, rotate: 0 },
+                { top: 10, left: 60, width: 380, rotate: 90 },
+                { top: 10, left: 190, width: 380, rotate: 90 },
+                { top: 10, left: 320, width: 380, rotate: 90 },
+                { top: 10, left: 10, width: 520, rotate: 45 },
+                { top: 10, left: 10, width: 520, rotate: -45 }
+            ];
+
+            const index = [
+                "0,1,2", "3,4,5", "6,7,8",
+                "0,3,6", "1,4,7", "2,5,8",
+                "0,4,8", "2,4,6"
+            ].indexOf(pattern.toString());
+
+            const pos = positions[index];
+
+            line.style.top = pos.top + "px";
+            line.style.left = pos.left + "px";
+            line.style.width = pos.width + "px";
+            line.style.transform = `rotate(${pos.rotate}deg) scaleX(0)`;
+
+            board.appendChild(line);
+        }
+
+        function restart() {
+            cells = ["", "", "", "", "", "", "", "", ""];
+            currentPlayer = "X";
+            gameActive = true;
+            statusText.innerText = "Navbat: X";
+            board.innerHTML = "";
+            document.querySelectorAll(".win-line").forEach(e => e.remove());
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement("div");
+                cell.classList.add("cell");
+                cell.dataset.index = i;
+                cell.addEventListener("click", handleClick);
+                board.appendChild(cell);
+            }
+        }
+    </script>
+
+</body>
+
+</html>
